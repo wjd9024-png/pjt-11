@@ -34,8 +34,7 @@ function onSubmit({ title, content }) {
   const post = {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     itemId: String(item.value.id),
-    // 항목 이름·분류를 함께 저장해 두면 게시글 목록에서 items 없이도 표시·필터링할 수 있다
-    // TODO: 필드명(name, category)은 F1101 에서 합의한 item 객체 모양에 맞춘다
+    // 항목 이름·분류를 함께 저장해 두면 게시글 목록에서 items 없이도 표시·필터링할 수 있다 (표준 키 name, category)
     itemName: item.value.name,
     itemCategory: item.value.category,
     title,
