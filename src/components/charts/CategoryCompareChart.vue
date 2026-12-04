@@ -1,24 +1,105 @@
 <template>
-  <div>
-    <h2>분류별 비교</h2>
-    <p class="todo">
-      TODO [F1113] 분류별 항목 수 또는 지표 평균을 계산해 Chart.js 로 비교한다.
-      차트 종류는 비교에 맞게 고르고(<code>Bar</code> 대신 <code>Line</code>, <code>Pie</code> 등), 이 라이브러리를 고른 이유를 README.md 에 쓴다.
-    </p>
-    <Bar :data="data" :options="options" />
-  </div>
+  <ChartCard title="분류별 비교" lib="Chart.js · 막대" :caption="caption">
+    <template #controls>
+      <button
+        v-for="opt in MEASURES"
+        :key="opt.key"
+        type="button"
+        class="chip"
+        :class="{ active: measure === opt.key }"
+        @click="measure = opt.key"
+      >
+        {{ opt.label }}
+      </button>
+    </template>
+
+    <p v-if="!rows.length" class="empty">조건에 맞는 도서가 없습니다.</p>
+    <div v-else class="chart-box">
+      <Bar :data="data" :options="options" />
+    </div>
+
+    <template #footer>
+      <details v-if="rows.length" class="table-view">
+        <summary>표로 보기</summary>
+        <table>
+          <thead>
+            <tr>
+              <th>분류</th>
+              <th>도서 수</th>
+              <th v-for="m in METRICS" :key="m.key">평균 {{ m.label }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="r in rows" :key="r.group">
+              <td>{{ r.group }}</td>
+              <td>{{ fmtNumber(r.count) }}권</td>
+              <td v-for="m in METRICS" :key="m.key">{{ fmtMetric(r.avg[m.key], m.key, m.key === 'rating' ? 2 : 0) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </template>
+  </ChartCard>
 </template>
 
 <script setup>
-// 분류별 비교 (Chart.js)
-import { computed } from 'vue'
+// F1113 분류별 비교 (Chart.js)
+// 분류(장르) 12개를 한 시리즈로 비교하는 막대 차트 — 값이 큰 순서로 정렬해 순위를 바로 읽게 한다.
+// 막대를 누르면 'select' 이벤트로 그 분류를 부모(대시보드)에 알린다.
+import { computed, ref } from 'vue'
 import { Bar } from 'vue-chartjs'
-import './chartjs'
+import { barDataset, baseOptions } from './chartjs'
+import ChartCard from './ChartCard.vue'
+import { METRICS, fmtCompact, fmtMetric, fmtNumber } from '@/utils/format'
+import { summarizeBy } from '@/utils/stats'
 
 const props = defineProps({ items: { type: Array, required: true } })
+const emit = defineEmits(['select'])
 
-// Chart.js data: { labels: [...], datasets: [{ label, data: [...] }] }
-const data = computed(() => ({ labels: [], datasets: [] }))
-const options = computed(() => ({}))
+const MEASURES = [
+  { key: 'count', label: '도서 수' },
+  ...METRICS.map((m) => ({ key: m.key, label: `평균 ${m.label}` })),
+]
+const measure = ref('sales_volume')
+
+// 10,000건 → 분류별 12행으로 집계
+const rows = computed(() =>
+  summarizeBy(props.items, 'category', METRICS.map((m) => m.key)).map((r) => ({
+    ...r,
+    value: measure.value === 'count' ? r.count : r.avg[measure.value],
+  })),
+)
+const sorted = computed(() => [...rows.value].sort((a, b) => (b.value ?? 0) - (a.value ?? 0)))
+
+const label = computed(() => MEASURES.find((m) => m.key === measure.value).label)
+const formatValue = (v) =>
+  measure.value === 'count' ? `${fmtNumber(v)}권` : measure.value === 'rating' ? fmtMetric(v, 'rating', 2) : fmtCompact(v)
+
+const data = computed(() => ({
+  labels: sorted.value.map((r) => r.group),
+  datasets: [barDataset(label.value, sorted.value.map((r) => r.value))],
+}))
+
+const options = computed(() =>
+  baseOptions({
+    formatValue,
+    // 평점은 0~5 척도이므로 축 최댓값을 5로 고정해 차이를 과장하지 않는다
+    valueMax: measure.value === 'rating' ? 5 : undefined,
+    onClick: (_event, elements) => {
+      if (elements.length) emit('select', sorted.value[elements[0].index].group)
+    },
+  }),
+)
+
+const caption = computed(() => {
+  if (!sorted.value.length) return ''
+  const top = sorted.value[0]
+  const bottom = sorted.value.at(-1)
+  return `${label.value} 1위 ${top.group} ${formatValue(top.value)} · 최하위 ${bottom.group} ${formatValue(bottom.value)}. 막대를 누르면 그 분류만 봅니다.`
+})
 </script>
 
+<style scoped>
+.chart-box { position: relative; height: 320px; margin-top: 8px; }
+.empty { padding: 40px 0; text-align: center; color: #999; }
+</style>
