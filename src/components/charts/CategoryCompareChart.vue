@@ -50,10 +50,13 @@ import { computed, ref } from 'vue'
 import { Bar } from 'vue-chartjs'
 import { barDataset, baseOptions } from './chartjs'
 import ChartCard from './ChartCard.vue'
-import { METRICS, fmtCompact, fmtMetric, fmtNumber } from '@/utils/format'
+import { COLORS, METRICS, fmtCompact, fmtMetric, fmtNumber } from '@/utils/format'
 import { summarizeBy } from '@/utils/stats'
 
-const props = defineProps({ items: { type: Array, required: true } })
+const props = defineProps({
+  items: { type: Array, required: true },
+  highlight: { type: Array, default: () => [] }, // 강조할 분류 목록 — 나머지 막대는 회색 (색이 순위가 아니라 선택 여부를 따른다)
+})
 const emit = defineEmits(['select'])
 
 const MEASURES = [
@@ -77,7 +80,13 @@ const formatValue = (v) =>
 
 const data = computed(() => ({
   labels: sorted.value.map((r) => r.group),
-  datasets: [barDataset(label.value, sorted.value.map((r) => r.value))],
+  datasets: [
+    barDataset(
+      label.value,
+      sorted.value.map((r) => r.value),
+      props.highlight.length ? sorted.value.map((r) => (props.highlight.includes(r.group) ? COLORS.primary : COLORS.muted)) : COLORS.primary,
+    ),
+  ],
 }))
 
 const options = computed(() =>
@@ -95,7 +104,7 @@ const caption = computed(() => {
   if (!sorted.value.length) return ''
   const top = sorted.value[0]
   const bottom = sorted.value.at(-1)
-  return `${label.value} 1위 ${top.group} ${formatValue(top.value)} · 최하위 ${bottom.group} ${formatValue(bottom.value)}. 막대를 누르면 그 분류만 봅니다.`
+  return `${label.value} 1위 ${top.group} ${formatValue(top.value)} · 최하위 ${bottom.group} ${formatValue(bottom.value)}. 막대를 누르면 그 분류를 선택·해제합니다.`
 })
 </script>
 
