@@ -21,7 +21,7 @@
 <script setup>
 // F1114 지표 간 관계 (ECharts)
 // 도서 1권 = 점 1개. 최대 10,000개 점을 그려야 하므로 대량 렌더링(large 모드)이 되는 ECharts 를 쓴다.
-// 분류가 12개라 분류마다 색을 칠하면 구분이 안 되므로, highlight 분류만 강조하고 나머지는 회색으로 둔다.
+// 분류가 12개라 분류마다 색을 칠하면 구분이 안 되므로, highlight 로 받은 분류만 강조하고 나머지는 회색으로 둔다.
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import ChartCard from './ChartCard.vue'
@@ -32,7 +32,7 @@ import { pearson } from '@/utils/stats'
 
 const props = defineProps({
   items: { type: Array, required: true },
-  highlight: { type: String, default: '' }, // 강조할 분류 ('' 이면 전체를 한 색으로)
+  highlight: { type: Array, default: () => [] }, // 강조할 분류 목록 (비어 있으면 전체를 한 색으로)
 })
 
 const PAIRS = [
@@ -48,10 +48,11 @@ const yMetric = computed(() => METRIC_MAP[pair.value.y])
 // 두 지표가 모두 있는 도서만 점으로 — [x, y] 배열과, 같은 순서의 도서 목록
 const series = computed(() => {
   const { x, y } = pair.value
-  const groups = props.highlight
+  const picked = new Set(props.highlight)
+  const groups = picked.size
     ? [
-        { name: '다른 분류', color: COLORS.muted, opacity: 0.35, filter: (it) => it.category !== props.highlight },
-        { name: props.highlight, color: COLORS.primary, opacity: 0.7, filter: (it) => it.category === props.highlight },
+        { name: '다른 분류', color: COLORS.muted, opacity: 0.35, filter: (it) => !picked.has(it.category) },
+        { name: props.highlight.join('·'), color: COLORS.primary, opacity: 0.7, filter: (it) => picked.has(it.category) },
       ]
     : [{ name: '전체 도서', color: COLORS.primary, opacity: 0.45, filter: () => true }]
 
