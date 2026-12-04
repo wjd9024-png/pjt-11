@@ -23,13 +23,16 @@
       <table class="info">
         <tbody>
           <tr v-for="[key, value] in infoRows" :key="key">
-            <th>{{ key }}</th>
+            <th>{{ FIELD_LABELS[key] ?? key }}</th>
             <td>{{ formatInfo(key, value) }}</td>
           </tr>
         </tbody>
       </table>
 
-      <!-- TODO [F1109] (선택) 이 항목이 같은 분류 안에서 차지하는 위치를 차트로 보여 준다. (차트 담당: 여기에 컴포넌트 추가) -->
+      <!-- F1109 같은 분류 안에서 이 도서의 위치 -->
+      <div class="position">
+        <CategoryPositionChart :item="item" :items="items" />
+      </div>
 
       <template v-if="sameCategory.length">
         <h2>같은 분류의 다른 {{ ITEM_LABEL }}</h2>
@@ -46,7 +49,8 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
-import { HIDDEN_KEYS, ITEM_LABEL, formatMetric, getMetrics } from '@/utils/itemConfig'
+import CategoryPositionChart from '@/components/charts/CategoryPositionChart.vue'
+import { FIELD_LABELS, HIDDEN_KEYS, ITEM_LABEL, formatMetric, getMetrics } from '@/utils/itemConfig'
 
 const props = defineProps({ items: { type: Array, required: true } })
 const route = useRoute()
@@ -59,8 +63,13 @@ const metrics = computed(() => getMetrics(item.value))
 // 이름·분류·id 를 뺀 나머지 필드를 모두 표로 보여 준다
 const infoRows = computed(() => Object.entries(item.value).filter(([key]) => !HIDDEN_KEYS.includes(key)))
 
-// 연도·날짜는 천 단위 구분 없이 그대로 보여 준다
-const formatInfo = (key, value) => (/(year|date)/i.test(key) && value != null ? String(value) : formatMetric(value))
+// 연도·날짜는 천 단위 구분 없이 그대로, 지표는 단위와 함께 보여 준다
+function formatInfo(key, value) {
+  // 전처리에서 기준 연도 이후로 표시한 출간 연도는 이상값임을 함께 알려 준다
+  if (key === 'publication_year' && item.value.isFutureYear) return `${value} (기준 연도 이후 · 이상값)`
+  if (/(year|date)/i.test(key) && value != null) return String(value)
+  return formatMetric(value, metrics.value.find((m) => m.key === key))
+}
 
 // 같은 분류의 다른 항목 5개
 const sameCategory = computed(() =>
@@ -82,5 +91,6 @@ h2 { margin-top: 32px; font-size: 1.1rem; }
 .info { width: 100%; border-collapse: collapse; }
 .info th, .info td { padding: 8px 12px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
 .info th { width: 30%; color: #666; font-weight: 500; }
+.position { margin-top: 32px; }
 .related { padding-left: 18px; line-height: 1.9; }
 </style>
