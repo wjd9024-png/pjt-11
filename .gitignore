@@ -6,3 +6,6 @@ dist
 .DS_Store
 .vscode/*
 !.vscode/extensions.json
+
+# 제공 원본 데이터셋 30종 (사용하는 파일만 public/data/ 에 복사해 커밋)
+dataset/
