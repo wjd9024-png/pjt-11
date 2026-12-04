@@ -47,13 +47,13 @@ onMounted(load)
 
 // ---------------------------------------------------------------- 게시글·댓글
 // 백엔드가 없으므로 localStorage 에 저장해 새로고침 후에도 유지한다.
-// 게시글 하나의 모양은 자유롭게 정한다. 예) { id, itemId, title, content, createdAt, comments: [] }
+// 게시글 모양: { id, itemId, itemName, itemCategory, title, content, createdAt, comments: [{ id, content, createdAt }] }
 const STORAGE_KEY = '11-pjt.posts'
 const posts = ref(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]'))
 watch(posts, (v) => localStorage.setItem(STORAGE_KEY, JSON.stringify(v)), { deep: true })
 
 function createPost(post) {
-  // TODO [F1110] PostWriteView 가 보낸 게시글(post)을 posts 에 추가한다.
+  posts.value.push(post)
 }
 
 function addComment({ postId, content }) {
