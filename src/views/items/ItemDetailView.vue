@@ -29,7 +29,10 @@
         </tbody>
       </table>
 
-      <!-- TODO [F1109] (선택) 이 항목이 같은 분류 안에서 차지하는 위치를 차트로 보여 준다. (차트 담당: 여기에 컴포넌트 추가) -->
+      <!-- F1109 같은 분류 안에서 이 도서의 위치 -->
+      <div class="position">
+        <CategoryPositionChart :item="item" :items="items" />
+      </div>
 
       <template v-if="sameCategory.length">
         <h2>같은 분류의 다른 {{ ITEM_LABEL }}</h2>
@@ -46,6 +49,7 @@
 <script setup>
 import { computed } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
+import CategoryPositionChart from '@/components/charts/CategoryPositionChart.vue'
 import { FIELD_LABELS, HIDDEN_KEYS, ITEM_LABEL, formatMetric, getMetrics } from '@/utils/itemConfig'
 
 const props = defineProps({ items: { type: Array, required: true } })
@@ -87,5 +91,6 @@ h2 { margin-top: 32px; font-size: 1.1rem; }
 .info { width: 100%; border-collapse: collapse; }
 .info th, .info td { padding: 8px 12px; border-bottom: 1px solid #eee; text-align: left; vertical-align: top; }
 .info th { width: 30%; color: #666; font-weight: 500; }
+.position { margin-top: 32px; }
 .related { padding-left: 18px; line-height: 1.9; }
 </style>
