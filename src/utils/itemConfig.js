@@ -28,8 +28,8 @@ export const FIELD_LABELS = {
   ...Object.fromEntries(DATA_METRICS.map((m) => [m.key, m.label])),
 }
 
-// 화면에 따로 표시하므로 '전체 정보' 표에서 뺄 키
-export const HIDDEN_KEYS = ['id', 'name', 'category']
+// '전체 정보' 표에서 뺄 키 — 화면에 따로 표시하는 표준 키와 전처리가 붙인 내부용 표시값
+export const HIDDEN_KEYS = ['id', 'name', 'category', 'isFutureYear']
 
 export function getMetrics(sample) {
   if (METRICS.length) return METRICS

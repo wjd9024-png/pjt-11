@@ -61,6 +61,8 @@ const infoRows = computed(() => Object.entries(item.value).filter(([key]) => !HI
 
 // 연도·날짜는 천 단위 구분 없이 그대로, 지표는 단위와 함께 보여 준다
 function formatInfo(key, value) {
+  // 전처리에서 기준 연도 이후로 표시한 출간 연도는 이상값임을 함께 알려 준다
+  if (key === 'publication_year' && item.value.isFutureYear) return `${value} (기준 연도 이후 · 이상값)`
   if (/(year|date)/i.test(key) && value != null) return String(value)
   return formatMetric(value, metrics.value.find((m) => m.key === key))
 }
