@@ -25,18 +25,22 @@ import { RouterView } from 'vue-router'
 import axios from 'axios'
 import NavBar from '@/components/NavBar.vue'
 import LoadingSpinner from '@/components/common/LoadingSpinner.vue'
-import { parseJsonl, preprocess } from '@/utils/preprocess'
+import { DATA_FILE, inspect, parseJsonlWithStats, preprocess } from '@/utils/preprocess'
 
 // ---------------------------------------------------------------- 항목 데이터
 const items = shallowRef([]) // 약 10,000건은 바뀌지 않으므로 깊은 반응형이 필요 없다
 const status = ref('idle') // idle | loading | ready | error
 const error = ref('')
+const report = shallowRef(null) // 결측·이상값·상관 관계 점검 결과 (데이터 점검 화면용)
 
 async function load() {
   status.value = 'loading'
   try {
-    // TODO [F1102] public/data/ 에 둔 JSONL 파일을 Axios 로 받아 parseJsonl → preprocess 를 거쳐 items 에 담는다.
-    //   힌트: public/ 의 파일은 `${import.meta.env.BASE_URL}data/파일이름.jsonl` 로 요청한다.
+    // JSONL 은 JSON 배열이 아니므로 문자열 그대로 받아 직접 파싱한다
+    const { data } = await axios.get(`${import.meta.env.BASE_URL}data/${DATA_FILE}`, { responseType: 'text' })
+    const { rows, ...parseStats } = parseJsonlWithStats(data)
+    items.value = preprocess(rows)
+    report.value = inspect(rows, items.value, parseStats)
     status.value = 'ready'
   } catch (e) {
     error.value = e.message
@@ -47,23 +51,30 @@ onMounted(load)
 
 // ---------------------------------------------------------------- 게시글·댓글
 // 백엔드가 없으므로 localStorage 에 저장해 새로고침 후에도 유지한다.
-// 게시글 하나의 모양은 자유롭게 정한다. 예) { id, itemId, title, content, createdAt, comments: [] }
+// 게시글 모양: { id, itemId, itemName, itemCategory, title, content, createdAt, comments: [{ id, content, createdAt }] }
 const STORAGE_KEY = '11-pjt.posts'
 const posts = ref(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]'))
 watch(posts, (v) => localStorage.setItem(STORAGE_KEY, JSON.stringify(v)), { deep: true })
 
 function createPost(post) {
-  // TODO [F1110] PostWriteView 가 보낸 게시글(post)을 posts 에 추가한다.
+  posts.value.push(post)
 }
 
 function addComment({ postId, content }) {
-  // TODO [F1112] postId 게시글의 comments 에 댓글을 추가한다.
+  const post = posts.value.find((p) => p.id === postId)
+  if (!post) return
+  post.comments.push({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    content,
+    createdAt: new Date().toISOString(),
+  })
 }
 
 // ---------------------------------------------------------------- View 별로 내려 줄 props
 // 화면이 선언하지 않은 값은 내려 주지 않는다. (선언하지 않은 props 는 HTML 속성으로 붙는다)
 function viewProps(name) {
-  if (name === 'ItemsList' || name === 'ItemDetail' || name === 'Insights') return { items: items.value }
+  if (name === 'Insights') return { items: items.value, report: report.value }
+  if (name === 'ItemsList' || name === 'ItemDetail') return { items: items.value }
   if (name === 'PostsList') return { posts: posts.value }
   return { items: items.value, posts: posts.value }
 }

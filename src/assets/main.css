@@ -4,5 +4,13 @@ body { margin: 0; font-family: system-ui, sans-serif; }
 .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
 .navbar { display: flex; gap: 16px; padding: 12px 16px; border-bottom: 1px solid #ddd; }
 
-/* 화면의 TODO 안내 상자 — 구현하면서 지운다 */
-.todo { padding: 8px 12px; border: 1px dashed #999; color: #666; }
+
+/* ---------- 차트·대시보드 공통 (토글 칩, 표 보기) ---------- */
+.chip { padding: 4px 12px; border: 1px solid #d0d0d0; border-radius: 999px; background: #fff; color: #444; font-size: 0.8rem; cursor: pointer; }
+.chip:hover { background: #f3f3f3; }
+.chip.active { border-color: #257de0; background: #257de0; color: #fff; }
+.table-view { margin-top: 10px; font-size: 0.8rem; color: #666; }
+.table-view summary { cursor: pointer; }
+.table-view table { width: 100%; margin-top: 8px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.table-view th, .table-view td { padding: 6px 8px; border-bottom: 1px solid #eee; text-align: right; }
+.table-view th:first-child, .table-view td:first-child { text-align: left; }
