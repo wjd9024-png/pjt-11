@@ -53,7 +53,7 @@ const series = computed(() => {
         { name: '다른 분류', color: COLORS.muted, opacity: 0.35, filter: (it) => it.category !== props.highlight },
         { name: props.highlight, color: COLORS.primary, opacity: 0.7, filter: (it) => it.category === props.highlight },
       ]
-    : [{ name: '전체 도서', color: COLORS.primary, opacity: 0.35, filter: () => true }]
+    : [{ name: '전체 도서', color: COLORS.primary, opacity: 0.45, filter: () => true }]
 
   return groups.map((g) => {
     const books = props.items.filter((it) => g.filter(it) && it[x] != null && it[y] != null)
@@ -70,7 +70,7 @@ const r = computed(() => {
 const fmtAxis = (m) => (v) => (m.key === 'rating' ? v.toFixed(1) : v >= 1e4 ? `${v / 1e4}만` : v.toLocaleString('ko-KR'))
 
 const option = computed(() => ({
-  grid: { left: 70, right: 24, top: 36, bottom: 52 },
+  grid: { left: 70, right: 24, top: 36, bottom: 64 },
   legend: series.value.length > 1 ? { top: 0, right: 0, itemWidth: 10, itemHeight: 10 } : undefined,
   tooltip: {
     ...TOOLTIP,
@@ -85,6 +85,7 @@ const option = computed(() => ({
   },
   xAxis: axis(xMetric.value.log ? 'log' : 'value', `${xMetric.value.label}${xMetric.value.log ? ' (로그 축)' : ''}`, {
     scale: true,
+    nameGap: 32,
     axisLabel: { color: COLORS.textSecondary, formatter: fmtAxis(xMetric.value) },
   }),
   yAxis: axis(yMetric.value.log ? 'log' : 'value', `${yMetric.value.label}${yMetric.value.log ? ' (로그 축)' : ''}`, {
