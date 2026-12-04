@@ -10,11 +10,16 @@
           <option v-for="c in categories" :key="c.name" :value="c.name">{{ c.name }} ({{ fmtNumber(c.count) }})</option>
         </select>
       </label>
-      <button v-if="selectedCategory" class="reset" @click="selectedCategory = ''">필터 초기화</button>
+      <label class="search">
+        검색
+        <input v-model="keyword" type="search" :placeholder="`${ITEM_LABEL} 이름 또는 분류`" />
+      </label>
+      <button v-if="selectedCategory || keyword" class="reset" @click="resetFilters">필터 초기화</button>
     </div>
 
     <p class="count">
-      {{ fmtNumber(listItems.length) }}개<span v-if="selectedCategory"> · {{ selectedCategory }}</span>
+      {{ fmtNumber(listItems.length) }}개<span v-if="selectedCategory"> · {{ selectedCategory }}</span
+      ><span v-if="query"> · "{{ query }}" 검색 결과</span>
     </p>
 
     <p v-if="listItems.length === 0" class="empty">조건에 맞는 {{ ITEM_LABEL }}이(가) 없습니다.</p>
@@ -60,19 +65,43 @@ const categories = computed(() => {
   return [...counts].map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count)
 })
 
-// 선택한 분류는 주소(?category=)와 맞춰 두어 메인 화면 링크·새로고침·뒤로 가기에서도 유지한다
+// 선택한 분류(?category=)와 검색어(?q=)는 주소와 맞춰 두어 메인 화면 링크·새로고침에서도 유지한다
 const selectedCategory = ref(route.query.category ?? '')
-watch(selectedCategory, (category) => {
-  router.replace({ query: { ...route.query, category: category || undefined } })
-})
 watch(
   () => route.query.category,
   (category) => (selectedCategory.value = category ?? ''),
 )
 
-const listItems = computed(() =>
-  props.items.filter((it) => !selectedCategory.value || it.category === selectedCategory.value),
-)
+// ---------------------------------------------------------------- 검색
+// 입력할 때마다 10,000건을 거르지 않도록 입력이 멈추고 250ms 뒤에 검색어(query)를 반영한다
+const keyword = ref(route.query.q ?? '')
+const query = ref(keyword.value.trim())
+let timer
+watch(keyword, (v) => {
+  clearTimeout(timer)
+  timer = setTimeout(() => (query.value = v.trim()), 250)
+})
+
+// 주소는 항상 현재 필터 상태로부터 만든다
+watch([selectedCategory, query], ([category, q]) => {
+  router.replace({ query: { category: category || undefined, q: q || undefined } })
+})
+
+function resetFilters() {
+  clearTimeout(timer)
+  keyword.value = ''
+  query.value = ''
+  selectedCategory.value = ''
+}
+
+const listItems = computed(() => {
+  const q = query.value.toLowerCase()
+  return props.items.filter(
+    (it) =>
+      (!selectedCategory.value || it.category === selectedCategory.value) &&
+      (!q || String(it.name ?? '').toLowerCase().includes(q) || String(it.category ?? '').toLowerCase().includes(q)),
+  )
+})
 
 // ---------------------------------------------------------------- 페이지네이션
 // 약 10,000건을 한 번에 그리지 않도록 한 페이지에 PAGE_SIZE 개만 렌더링한다.
