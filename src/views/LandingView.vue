@@ -33,12 +33,21 @@
         </RouterLink>
       </li>
     </ul>
+
+    <div class="sections">
+      <TopItems :items="items" />
+      <PopularPosts :posts="posts" />
+    </div>
+    <CategorySection :items="items" />
   </section>
 </template>
 
 <script setup>
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import CategorySection from '@/components/landings/CategorySection.vue'
+import PopularPosts from '@/components/landings/PopularPosts.vue'
+import TopItems from '@/components/landings/TopItems.vue'
 import { fmtNumber } from '@/utils/format'
 import { ITEM_LABEL, SERVICE_DESC, SERVICE_NAME } from '@/utils/itemConfig'
 
@@ -64,4 +73,5 @@ const categoryCount = computed(() => new Set(props.items.map((it) => it.category
 .shortcuts a:hover { border-color: #3b6cf6; box-shadow: 0 2px 8px rgba(59, 108, 246, 0.15); }
 .shortcuts .icon { font-size: 1.6rem; }
 .shortcuts span:last-child { color: #777; font-size: 0.9rem; }
+.sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin: 24px 0 16px; }
 </style>
