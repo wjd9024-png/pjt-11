@@ -38,13 +38,15 @@ export function iqrSummary(values) {
   return { q1, median: quantile(sorted, 0.5), q3, lower, upper, outliers, min: sorted[0], max: sorted.at(-1) }
 }
 
-// 피어슨 상관계수 r — 두 필드가 모두 숫자인 항목만 쓴다. transform 으로 로그 변환 등을 할 수 있다.
-export function pearson(items, xKey, yKey, transform = (v) => v) {
+// 피어슨 상관계수 r — 두 필드가 모두 숫자인 항목만 쓴다.
+// tx, ty 로 축마다 로그 변환 등을 할 수 있다. (차트가 로그 축이면 같은 변환으로 계산해야 그림과 맞는다)
+const identity = (v) => v
+export function pearson(items, xKey, yKey, { tx = identity, ty = identity } = {}) {
   let n = 0, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0
   for (const it of items) {
     if (!isNum(it[xKey]) || !isNum(it[yKey])) continue
-    const x = transform(it[xKey])
-    const y = transform(it[yKey])
+    const x = tx(it[xKey])
+    const y = ty(it[yKey])
     n++; sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y
   }
   if (n < 3) return null
